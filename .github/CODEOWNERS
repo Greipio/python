@@ -1,0 +1,6 @@
+# Dependency manifests: request review from both maintainers on Dependabot PRs
+# (the dependabot.yml reviewers option is retired; GitHub uses CODEOWNERS).
+/pyproject.toml @ghadeerraad @gre-dev
+/requirements.txt @ghadeerraad @gre-dev
+/setup.cfg @ghadeerraad @gre-dev
+/setup.py @ghadeerraad @gre-dev
