@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1 — 2026-12-31
+
+### Changed
+
+- Aligned package metadata versions (`pyproject.toml`, `setup.py`, `greip.__version__`).
+- Dependency and Dependabot configuration updates.
+
 ## 2.0.0 — 2026-03-19
 
 ### Breaking
