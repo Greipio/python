@@ -1,0 +1,73 @@
+# Publishes this package to PyPI when a GitHub release is published.
+#
+# ONE-TIME SETUP (pypi.org -> project -> Publishing -> Trusted Publisher):
+#   Provider: GitHub Actions
+#   Owner: Greipio
+#   Repository: python
+#   Workflow name: publish.yml
+#   Environment name: pypi
+# Add repository secret GREIP_TOKEN (Greip API key) so live tests run before publishing.
+# Do not add a static PyPI API token to repository secrets; PyPI uses GitHub OIDC.
+#
+# SECURITY: third-party actions are pinned to commit SHAs, Python is pinned to an
+# exact version, build tooling is pinned, and GREIP_TOKEN is exposed only to the
+# live-test step.
+#
+# RELEASE: bump the version in pyproject.toml, setup.py and greip/__init__.py via
+# PR, merge, tag v<version> on the merge commit, and publish a GitHub release.
+
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    environment: pypi
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.9'
+
+      - name: Verify tag matches package version
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG#v}"
+          PKG="$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")"
+          SETUP_PY="$(python -c "import re; print(re.search(r'version=\"([^\"]+)\"', open('setup.py').read()).group(1))")"
+          INIT_PY="$(python -c "import re; print(re.search(r\"__version__\s*=\s*'([^']+)'\", open('greip/__init__.py').read()).group(1))")"
+          echo "tag=$TAG version=$VERSION pyproject=$PKG setup.py=$SETUP_PY __init__.py=$INIT_PY"
+          if [ "$VERSION" != "$PKG" ] || [ "$PKG" != "$SETUP_PY" ] || [ "$PKG" != "$INIT_PY" ]; then
+            echo "::error::Release tag $TAG / pyproject.toml $PKG / setup.py $SETUP_PY / greip/__init__.py $INIT_PY do not match"
+            exit 1
+          fi
+
+      - name: Install build tooling
+        run: python -m pip install --disable-pip-version-check build==1.6.1
+
+      - name: Build distributions
+        run: python -m build
+
+      - name: Install built wheel
+        run: python -m pip install --disable-pip-version-check dist/*.whl
+
+      - name: Run live tests
+        env:
+          GREIP_TOKEN: ${{ secrets.GREIP_TOKEN }}
+        run: python scripts/live_integration.py
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
