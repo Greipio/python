@@ -15,7 +15,7 @@ This repository publishes `greip` to PyPI through `.github/workflows/publish.yml
 
 ## Version files
 
-- - `pyproject.toml` — `[project].version`
+- `pyproject.toml` — `[project].version`
 - `setup.py` — `version=`
 - `greip/__init__.py` — `__version__`
   All three must match exactly; the workflow fails if any differs.
